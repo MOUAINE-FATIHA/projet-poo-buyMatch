@@ -8,14 +8,12 @@ class Buyer extends User
 
     private Ticket $ticket;
 
-    public function __construct($id, $username, $email, $password, $role)
-    {
+    public function __construct($id, $username, $email, $password, $role){
         parent::__construct($id, $username, $email, $password, $role);
         $this->ticket = new Ticket();
     }
 
-    public function login($email, $password)
-    {
+    public function login($email, $password){
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare(
             "SELECT * FROM users WHERE email=? AND role='buyer' AND is_active=1"
@@ -33,8 +31,7 @@ class Buyer extends User
     }
 
 
-    public function register($username, $email, $password)
-    {
+    public function register($username, $email, $password){
         $db = Database::getInstance()->getConnection();
         $hash = password_hash($password, PASSWORD_BCRYPT);
         $stmt = $db->prepare(
@@ -44,8 +41,7 @@ class Buyer extends User
         return $stmt->execute([$username, $email, $hash]);
     }
 
-    public function buyTicket($match_id, $category, $seat_number)
-    {
+    public function buyTicket($match_id, $category, $seat_number){
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare(
             "INSERT INTO tickets (match_id,buyer_id,category,seat_number)
@@ -58,8 +54,7 @@ class Buyer extends User
         return false;
     }
 
-    public function getTicketHistory()
-    {
+    public function getTicketHistory(){
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("
             SELECT t.*, m.date_match, m.venue,
@@ -77,8 +72,7 @@ class Buyer extends User
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function leaveComment($match_id, $comment)
-    {
+    public function leaveComment($match_id, $comment){
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare(
             "INSERT INTO comments (match_id,buyer_id,comment)
@@ -87,22 +81,17 @@ class Buyer extends User
         return $stmt->execute([$match_id, $this->id, $comment]);
     }
 
-    public function generateTicketPDF($ticketId)
-    {
+    public function generateTicketPDF($ticketId){
         return $this->ticket->generatePDF($ticketId);
     }
-    public static function getById(int $id): ?array
-    {
+    public static function getById(int $id): ?array{
         $conn = Database::getInstance()->getConnection();
         $stmt = $conn->prepare("SELECT * FROM users WHERE id = ? AND role='buyer'");
         $stmt->execute([$id]);
         $buyer = $stmt->fetch(PDO::FETCH_ASSOC);
         return $buyer ?: null;
     }
-
-
-    public function countTicketsForMatch($match_id): int
-    {
+    public function countTicketsForMatch($match_id): int{
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare(
             "SELECT COUNT(*) FROM tickets WHERE buyer_id=? AND match_id=?"

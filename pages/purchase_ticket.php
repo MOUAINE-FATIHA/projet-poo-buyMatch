@@ -14,17 +14,14 @@ if (!isset($_GET['id'])) {
     header("Location: ../index.php");
     exit;
 }
-
 $match = MatchGame::getById($_GET['id']);
 if (!$match) {
     echo "Match introuvable";
     exit;
 }
-
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $buyer = new Buyer($_SESSION['user_id'], '', '', '', 'buyer');
     $ticketObj = new Ticket();
 
@@ -33,17 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($ticketObj->seatTaken($_GET['id'], $_POST['seat_number'])) {
         $message = "Cette place est déjà réservée.";
     } else {
-        // Acheter billet
+        // l'achat de billet
         $ticketId = $buyer->buyTicket($_GET['id'], $_POST['category'], $_POST['seat_number']);
         if ($ticketId) {
-            // Générer PDF
             $ticketPath = $buyer->generateTicketPDF($ticketId);
 
-            // Récupérer email du buyer depuis DB
+            // recuperation d'email d'acheteur
             $buyerInfo = Buyer::getById($_SESSION['user_id']); 
             $toEmail = $buyerInfo['email'];
 
-            // Infos match pour email
+            // infos match dans l'email
             $matchInfo = [
                 'team1' => $match['team1_name'],
                 'team2' => $match['team2_name'],
@@ -53,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'seat_number' => $_POST['seat_number']
             ];
 
-            // Envoyer le ticket par email
+            // submit de ticket par email
             if (sendTicketByEmail($toEmail, $ticketPath, $matchInfo)) {
                 $message = "Billet acheté et envoyé par email avec succès !";
             } else {

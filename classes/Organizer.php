@@ -33,7 +33,7 @@ class Organizer extends User {
         return $stmt->execute([$username, $email, $hash]);
     }
 
-    // Créer match
+    // creation des matches
     public function createMatch(
         $organizer_id, $team1, $team2, $date, $venue,
         $price1, $price2, $price3, $seats = 2000
@@ -51,7 +51,7 @@ class Organizer extends User {
         ]);
     }
 
-    // Statistiques
+    // statistique
     public function getStats() {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("

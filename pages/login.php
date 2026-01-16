@@ -11,7 +11,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = $_POST['email'];
     $password = $_POST['password'];
 
-    // Instancier selon le rôle
     if ($role === 'buyer') {
         $user = new Buyer(0, '', '', '', 'buyer');
     } elseif ($role === 'organizer') {
@@ -20,9 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = new Admin(0, '', '', '', 'admin');
     }
 
-    // Vérification login
     if ($user->login($email, $password)) {
-        // Login ok, l'objet $user a mis $_SESSION['user_id'] et $_SESSION['role']
         switch ($role) {
             case 'buyer':
                 header("Location: buyer_dashboard.php");

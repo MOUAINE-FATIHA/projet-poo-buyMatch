@@ -2,7 +2,6 @@
 require_once 'Database.php';
 
 class Comment {
-    // Retourne tous les commentaires signalés
     public static function getReported() {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->query("
@@ -15,21 +14,18 @@ class Comment {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Supprimer un commentaire
+    // suppression de comment
     public static function delete($id) {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("DELETE FROM comments WHERE id=?");
         return $stmt->execute([$id]);
     }
-
-    // Marquer un commentaire comme non signalé
     public static function ignoreReport($id) {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("UPDATE comments SET reported=0 WHERE id=?");
         return $stmt->execute([$id]);
     }
 
-    // Ajouter un commentaire (utile si tu veux créer un commentaire depuis PHP)
     public static function add($match_id, $buyer_id, $comment) {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("
@@ -38,8 +34,6 @@ class Comment {
         ");
         return $stmt->execute([$match_id, $buyer_id, $comment]);
     }
-
-    // Signaler un commentaire
     public static function report($id) {
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("UPDATE comments SET reported=1 WHERE id=?");
