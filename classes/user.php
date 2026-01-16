@@ -1,86 +1,35 @@
 <?php
-require_once __DIR__ . '/../config/database.php';
 
-abstract class User
-{
-    protected int $id;
-    protected string $nom;
-    protected string $email;
-    protected string $password;
-    protected string $role;
-    protected bool $active;
+abstract class User {
 
-    protected PDO $conn;
+    protected $id;
+    protected $username;
+    protected $email;
+    protected $password;
+    protected $role;
 
-    public function __construct()
-    {
-        $db = new Database();
-        $this->conn = $db->getConnection();
-    }
-    public function getId(): int
-    {
-        return $this->id;
-    }
-
-    public function getNom(): string
-    {
-        return $this->nom;
-    }
-
-    public function getEmail(): string
-    {
-        return $this->email;
-    }
-
-    public function getRole(): string
-    {
-        return $this->role;
-    }
-
-    public function isActive(): bool
-    {
-        return $this->active;
-    }
-    public function setNom(string $nom): void
-    {
-        $this->nom = $nom;
-    }
-
-    public function setEmail(string $email): void
-    {
+    public function __construct($id, $username, $email, $password, $role) {
+        $this->id = $id;
+        $this->username = $username;
         $this->email = $email;
+        $this->password = $password;
+        $this->role = $role;
     }
 
-    public function setPassword(string $password): void
-    {
-        $this->password = password_hash($password, PASSWORD_DEFAULT);
+    // Getters
+    public function getId() { return $this->id; }
+    public function getUsername() { return $this->username; }
+    public function getEmail() { return $this->email; }
+    public function getRole() { return $this->role; }
+
+    // Setters
+    public function setUsername($username) { $this->username = $username; }
+    public function setEmail($email) { $this->email = $email; }
+    public function setPassword($password) {
+        $this->password = password_hash($password, PASSWORD_BCRYPT);
     }
 
-    public function register(): bool
-    {
-        $sql = "INSERT INTO users (nom, email, password, role) 
-                VALUES (:nom, :email, :password, :role)";
-        $stmt = $this->conn->prepare($sql);
-
-        return $stmt->execute([
-            ':nom' => $this->nom,
-            ':email' => $this->email,
-            ':password' => $this->password,
-            ':role' => $this->role
-        ]);
-    }
-
-    public function login(string $email, string $password): array|false {
-    $sql = "SELECT * FROM users WHERE email = :email AND active = 1";
-    $stmt = $this->conn->prepare($sql);
-    $stmt->execute([':email' => $email]);
-
-    $user = $stmt->fetch();
-
-    if ($user && password_verify($password, $user['password'])) {
-        return $user;
-    }
-    return false;
-}
-    abstract public function getDashboard(): string;
+    // Méthodes abstraites
+    abstract public function login($email, $password);
+    abstract public function register($username, $email, $password);
 }

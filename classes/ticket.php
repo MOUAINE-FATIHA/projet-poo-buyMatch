@@ -1,60 +1,73 @@
 <?php
-require_once __DIR__ . '/../config/database.php';
+require_once 'Database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
-use FPDF;
-use chillerlan\QRCode\QRCode;
-use chillerlan\QRCode\QROptions;
 
 
-class Ticket{
+class Ticket
+{
+
     private PDO $conn;
-    public function __construct(){
-        $db = new Database();
-        $this->conn = $db->getConnection();
-    }
-    public function generatePDF(int $billetId): string{
-        $sql = "SELECT b.*,m.equipe_d, m.equipe_e, m.date_match, m.lieu,c.nom AS categorie, c.prix FROM billets b
-                JOIN matchs m ON b.match_id = m.id
-                JOIN categories c ON b.categorie_id = c.id
-                WHERE b.id = :id";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute([':id' => $billetId]);
-        $billet = $stmt->fetch();
 
-        if (!$billet) {
-            throw new Exception('Billet introuvable');
+    public function __construct()
+    {
+        $this->conn = Database::getInstance()->getConnection();
+    }
+
+    public function generatePDF(int $ticketId): string
+    {
+
+        $sql = "
+            SELECT t.*, 
+                   m.date_match, m.venue,
+                   t1.name AS team1, t2.name AS team2,
+                   CASE 
+                       WHEN t.category = 1 THEN m.category1_price
+                       WHEN t.category = 2 THEN m.category2_price
+                       WHEN t.category = 3 THEN m.category3_price
+                   END AS price
+            FROM tickets t
+            JOIN matches m ON t.match_id = m.id
+            JOIN teams t1 ON m.team1_id = t1.id
+            JOIN teams t2 ON m.team2_id = t2.id
+            WHERE t.id = ?
+        ";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute([$ticketId]);
+        $ticket = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$ticket) {
+            throw new Exception("Ticket introuvable");
         }
 
-        // recupération de QRcode
-        $qrData = "BILLET#{$billetId}|MATCH#{$billet['match_id']}|PLACE#{$billet['numero_place']}";
-        $qrPath = __DIR__ . "/../uploads/qr_$billetId.png";
-
-        $options = new QROptions([
-            'scale' => 5,
-        ]);
-        (new QRCode($options))->render($qrData, $qrPath);
-
-        // recupération de pdf
-        $pdf = new FPDF();
+        $pdf = new \FPDF();
         $pdf->AddPage();
         $pdf->SetFont('Arial', 'B', 16);
-        $pdf->Cell(0, 10, 'Billet Match', 0, 1, 'C');
+        $pdf->Cell(0, 10, iconv('UTF-8', 'ISO-8859-1//TRANSLIT', 'Billet de Match'), 0, 1, 'C');
 
-        $pdf->Ln(5);
         $pdf->SetFont('Arial', '', 12);
-        $pdf->Cell(0, 8, "Match : {$billet['equipe_d']} vs {$billet['equipe_e']}", 0, 1);
-        $pdf->Cell(0, 8, "Date : " . date('d/m/Y H:i', strtotime($billet['date_match'])), 0, 1);
-        $pdf->Cell(0, 8, "Lieu : {$billet['lieu']}", 0, 1);
-        $pdf->Cell(0, 8, "Categorie : {$billet['categorie']}", 0, 1);
-        $pdf->Cell(0, 8, "Prix : {$billet['prix']} MAD", 0, 1);
-        $pdf->Cell(0, 8, "Place : {$billet['numero_place']}", 0, 1);
-
         $pdf->Ln(5);
-        $pdf->Image($qrPath, 10, $pdf->GetY(), 50);
+        $pdf->Cell(0, 8, "Match : " . iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $ticket['team1'])
+            . " vs " . iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $ticket['team2']), 0, 1);
+        $pdf->Cell(0, 8, "Date : " . $ticket['date_match'], 0, 1);
+        $pdf->Cell(0, 8, "Lieu : " . iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $ticket['venue']), 0, 1);
+        $pdf->Cell(0, 8, "Categorie : " . $ticket['category'], 0, 1);
+        $pdf->Cell(0, 8, "Place : " . $ticket['seat_number'], 0, 1);
+        $pdf->Cell(0, 8, "Prix : " . $ticket['price'] . " MAD", 0, 1);
 
-        $pdfPath = __DIR__ . "/../uploads/ticket_$billetId.pdf";
-        $pdf->Output('F', $pdfPath);
 
-        return $pdfPath;
+        $path = __DIR__ . "/../tickets/ticket_{$ticketId}.pdf";
+        $pdf->Output('F', $path);
+
+        return $path;
+    }
+
+    public function seatTaken($match_id, $seat): bool
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT COUNT(*) FROM tickets WHERE match_id=? AND seat_number=?"
+        );
+        $stmt->execute([$match_id, $seat]);
+        return $stmt->fetchColumn() > 0;
     }
 }
